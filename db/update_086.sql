@@ -186,3 +186,6 @@ INSERT INTO `dungeon` VALUES ('32784', '32769', '24', 'Windawood Castle Dungeon 
 -- add missing getback entries for hidden dock <-> pirate island (client crashes at port arrival if these are missing)
 INSERT INTO `getback` VALUES ('0', '0', '0', '0', '447', '32297', '33087', '32297', '33087', '32297', '33087', '440', '0', '0', '0', '1', 'Ship hidden dock to pirate island');
 INSERT INTO `getback` VALUES ('0', '0', '0', '0', '446', '32750', '32874', '32750', '32874', '32750', '32874', '445', '0', '0', '0', '1', 'Ship pirate island to hidden dock');
+
+-- fix npc-dicarding default dialog
+UPDATE `npcaction` SET normal_action = 'dicarding', caotic_action = 'dicarding' WHERE npcid = 70739;

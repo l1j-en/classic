@@ -204,7 +204,6 @@ public class L1PcInstance extends L1Character {
 				originalThreadName = Thread.currentThread().getName();
 				Thread.currentThread().setName("L1PcInstance-Death");
 				L1Character lastAttacker = _lastAttacker;
-				_lastAttacker = null;
 				setCurrentHp(0);
 				setGresValid(false);
 
@@ -241,25 +240,10 @@ public class L1PcInstance extends L1Character {
 					return;
 				} 
 
+				_lastAttacker = null;
 				sendAndBroadcast(new S_DoActionGFX(targetobjid, ActionCodes.ACTION_Die));
 
-				// right now if lastAttacker is null, it crashes on the next line after this if
-				// statement
-				// it should only happen with the .kill/.wipeout commands.
-				// It has the unintended consequence of not applying death penalties
-				// IE person killed loses Exp, items, etc.
-				// Leaving it as-is for now
-				deathPenalty(); // Ensure death penalty is always applied.
-
-				if (lastAttacker == null) {
-					setGresValid(true);
-					if (getExpRes() == 0) {
-						setExpRes(1);
-					}
-					return;
-				}
-
-				if (lastAttacker.getMapId() != 509) {
+				if (lastAttacker != null && lastAttacker.getMapId() != 509) {
 					try {
 						if (lastAttacker != L1PcInstance.this) {
 							L1PcInstance player = null;
@@ -396,6 +380,8 @@ public class L1PcInstance extends L1Character {
 						return;
 					}
 				}
+
+				deathPenalty(); //
 
 				setGresValid(true);
 

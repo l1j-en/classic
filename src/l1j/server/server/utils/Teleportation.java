@@ -81,116 +81,118 @@ public class Teleportation {
 		}
 
 		pc.setTeleport(true);
-		
-		//TODO -- remove this soon.. just being used to test if someone is actually able to teleport where they choose
-		_log.info(String.format("%s just teleported from mapid %d, x: %d, y: %d, to mapid: %d, x: %d, y: %d",
-				pc.getName(), 
-				pc.getMapId(), pc.getX(), pc.getY(),
-				mapId, x, y));
 
-		L1Clan clan = L1World.getInstance().getClan(pc.getClanname());
-		if (clan != null) {
-			if (clan.getWarehouseUsingChar() == pc.getId()) {
-				clan.setWarehouseUsingChar(0);
+		try {	
+			//TODO -- remove this soon.. just being used to test if someone is actually able to teleport where they choose
+			_log.info(String.format("%s just teleported from mapid %d, x: %d, y: %d, to mapid: %d, x: %d, y: %d",
+					pc.getName(), 
+					pc.getMapId(), pc.getX(), pc.getY(),
+					mapId, x, y));
+
+			L1Clan clan = L1World.getInstance().getClan(pc.getClanname());
+			if (clan != null) {
+				if (clan.getWarehouseUsingChar() == pc.getId()) {
+					clan.setWarehouseUsingChar(0);
+				}
 			}
-		}
 
-		L1World.getInstance().moveVisibleObject(pc, mapId);
-		pc.setLocation(x, y, mapId);
-		pc.setHeading(head);
-		pc.sendPackets(new S_MapID(pc.getMapId(), pc.getMap().isUnderwater()));
+			L1World.getInstance().moveVisibleObject(pc, mapId);
+			pc.setLocation(x, y, mapId);
+			pc.setHeading(head);
+			pc.sendPackets(new S_MapID(pc.getMapId(), pc.getMap().isUnderwater()));
 
-		if (pc.isReserveGhost()) {
-			pc.endGhost();
-		}
-		if (pc.isGhost() || pc.isGmInvis()) {
-		} else if (pc.isInvisble()) {
-			pc.broadcastPacketForFindInvis(new S_OtherCharPacks(pc, true), true);
-		} else {
-			pc.broadcastPacket(new S_OtherCharPacks(pc));
-		}
-		pc.sendPackets(new S_OwnCharPack(pc));
-		pc.removeAllKnownObjects();
-		pc.sendVisualEffectAtTeleport();
-		pc.updateObject();
-		pc.sendPackets(new S_CharVisualUpdate(pc));
-		pc.killSkillEffectTimer(L1SkillId.MEDITATION);
-		pc.setCallClanId(0);
-		HashSet<L1PcInstance> subjects = new HashSet<L1PcInstance>();
-		subjects.add(pc);
-		
-		if(!ignorePets) {
-			if (!pc.isGhost()) {
-				if (pc.getMap().isTakePets()) {
-					for (L1NpcInstance petNpc : pc.getPetList().values()) {
-						L1Location loc = pc.getLocation().randomLocation(3, false);
-						int nx = loc.getX();
-						int ny = loc.getY();
-						if (!pc.glanceCheck(nx, ny)) {
-							nx = pc.getLocation().getX();
-							ny = pc.getLocation().getY();
-						}
-						if (pc.getMapId() == 5125 || pc.getMapId() == 5131
-								|| pc.getMapId() == 5132 || pc.getMapId() == 5133
-								|| pc.getMapId() == 5134) {
-							nx = 32799 + ThreadLocalRandom.current().nextInt(5) - 3;
-							ny = 32864 + ThreadLocalRandom.current().nextInt(5) - 3;
-						}
-						teleport(petNpc, nx, ny, mapId, head);
-						if (petNpc instanceof L1SummonInstance) {
-							L1SummonInstance summon = (L1SummonInstance) petNpc;
-							pc.sendPackets(new S_SummonPack(summon, pc));
-						} else if (petNpc instanceof L1PetInstance) {
-							L1PetInstance pet = (L1PetInstance) petNpc;
-							pc.sendPackets(new S_PetPack(pet, pc));
-						}
+			if (pc.isReserveGhost()) {
+				pc.endGhost();
+			}
+			if (pc.isGhost() || pc.isGmInvis()) {
+			} else if (pc.isInvisble()) {
+				pc.broadcastPacketForFindInvis(new S_OtherCharPacks(pc, true), true);
+			} else {
+				pc.broadcastPacket(new S_OtherCharPacks(pc));
+			}
+			pc.sendPackets(new S_OwnCharPack(pc));
+			pc.removeAllKnownObjects();
+			pc.sendVisualEffectAtTeleport();
+			pc.updateObject();
+			pc.sendPackets(new S_CharVisualUpdate(pc));
+			pc.killSkillEffectTimer(L1SkillId.MEDITATION);
+			pc.setCallClanId(0);
+			HashSet<L1PcInstance> subjects = new HashSet<L1PcInstance>();
+			subjects.add(pc);
+			
+			if(!ignorePets) {
+				if (!pc.isGhost()) {
+					if (pc.getMap().isTakePets()) {
+						for (L1NpcInstance petNpc : pc.getPetList().values()) {
+							L1Location loc = pc.getLocation().randomLocation(3, false);
+							int nx = loc.getX();
+							int ny = loc.getY();
+							if (!pc.glanceCheck(nx, ny)) {
+								nx = pc.getLocation().getX();
+								ny = pc.getLocation().getY();
+							}
+							if (pc.getMapId() == 5125 || pc.getMapId() == 5131
+									|| pc.getMapId() == 5132 || pc.getMapId() == 5133
+									|| pc.getMapId() == 5134) {
+								nx = 32799 + ThreadLocalRandom.current().nextInt(5) - 3;
+								ny = 32864 + ThreadLocalRandom.current().nextInt(5) - 3;
+							}
+							teleport(petNpc, nx, ny, mapId, head);
+							if (petNpc instanceof L1SummonInstance) {
+								L1SummonInstance summon = (L1SummonInstance) petNpc;
+								pc.sendPackets(new S_SummonPack(summon, pc));
+							} else if (petNpc instanceof L1PetInstance) {
+								L1PetInstance pet = (L1PetInstance) petNpc;
+								pc.sendPackets(new S_PetPack(pet, pc));
+							}
 
-						for (L1PcInstance visiblePc : L1World.getInstance()
-								.getVisiblePlayer(petNpc)) {
-							visiblePc.removeKnownObject(petNpc);
-							subjects.add(visiblePc);
+							for (L1PcInstance visiblePc : L1World.getInstance()
+									.getVisiblePlayer(petNpc)) {
+								visiblePc.removeKnownObject(petNpc);
+								subjects.add(visiblePc);
+							}
 						}
-					}
-					for (L1DollInstance doll : pc.getDollList().values()) {
-						L1Location loc = pc.getLocation().randomLocation(3, false);
-						int nx = loc.getX();
-						int ny = loc.getY();
-						teleport(doll, nx, ny, mapId, head);
-						pc.sendPackets(new S_DollPack(doll, pc));
+						for (L1DollInstance doll : pc.getDollList().values()) {
+							L1Location loc = pc.getLocation().randomLocation(3, false);
+							int nx = loc.getX();
+							int ny = loc.getY();
+							teleport(doll, nx, ny, mapId, head);
+							pc.sendPackets(new S_DollPack(doll, pc));
 
-						for (L1PcInstance visiblePc : L1World.getInstance()
-								.getVisiblePlayer(doll)) {
-							visiblePc.removeKnownObject(doll);
-							subjects.add(visiblePc);
+							for (L1PcInstance visiblePc : L1World.getInstance()
+									.getVisiblePlayer(doll)) {
+								visiblePc.removeKnownObject(doll);
+								subjects.add(visiblePc);
+							}
 						}
-					}
-				} else {
-					for (L1DollInstance doll : pc.getDollList().values()) {
-						L1Location loc = pc.getLocation().randomLocation(3, false);
-						int nx = loc.getX();
-						int ny = loc.getY();
-						teleport(doll, nx, ny, mapId, head);
-						pc.sendPackets(new S_DollPack(doll, pc));
+					} else {
+						for (L1DollInstance doll : pc.getDollList().values()) {
+							L1Location loc = pc.getLocation().randomLocation(3, false);
+							int nx = loc.getX();
+							int ny = loc.getY();
+							teleport(doll, nx, ny, mapId, head);
+							pc.sendPackets(new S_DollPack(doll, pc));
 
-						for (L1PcInstance visiblePc : L1World.getInstance()
-								.getVisiblePlayer(doll)) {
-							visiblePc.removeKnownObject(doll);
-							subjects.add(visiblePc);
+							for (L1PcInstance visiblePc : L1World.getInstance()
+									.getVisiblePlayer(doll)) {
+								visiblePc.removeKnownObject(doll);
+								subjects.add(visiblePc);
+							}
 						}
 					}
 				}
 			}
+			
+			for (L1PcInstance updatePc : subjects) {
+				updatePc.updateObject();
+			}
+			
+			if(pc.getZoneType() == ZoneType.Safety) {
+				pc.setLastAggressiveAct(0);
+			}		
+		} finally {
+			pc.setTeleport(false);
 		}
-		
-		for (L1PcInstance updatePc : subjects) {
-			updatePc.updateObject();
-		}
-		
-		if(pc.getZoneType() == ZoneType.Safety) {
-			pc.setLastAggressiveAct(0);
-		}
-		
-		pc.setTeleport(false);
 		
 		// wrapped in a try/catch just to make sure the GM command can't
 		// crap out the client packet
