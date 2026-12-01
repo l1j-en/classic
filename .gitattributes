@@ -1,1 +1,2 @@
 * text=auto
+docker-cert-renewal.sh text eol=lf

@@ -1,28 +1,45 @@
-name: docker deployment
+name: Docker deployment
 
 on:
   push:
     branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-deploy-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-run:
+  build-and-smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       
       - name: Set up Docker Buildx
+        id: buildx
         uses: docker/setup-buildx-action@v3
         with:
           driver: docker-container
-          install: true
       
       - name: Configure .env for CI
         run: |
           cp .env.template .env
-          sed -i 's/localhost/l1jdb/' .env
+          sed -i \
+            -e 's/^DB_USER=.*/DB_USER=ci/' \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=ci-db-password/' \
+            -e 's/^DB_ROOT_PASSWORD=.*/DB_ROOT_PASSWORD=ci-root-password/' \
+            -e 's/^PASSWORD_SALT=.*/PASSWORD_SALT=ci-password-salt/' \
+            .env
       
       - name: Build and cache the l1jserver image
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v6
+        env:
+          BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
         with:
           context: .
           load: true
@@ -31,20 +48,37 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Start the stack
-        run: docker compose up -d
+        run: docker compose up --detach --no-build
 
-      - name: Check running containers
-        run: docker compose ps
-
-      - name: Wait for l1jserver to be ready
+      - name: Wait for l1jserver to start networking
         run: |
-          echo "Waiting for l1jserver to be ready..."
-          sleep 10
-      
-      - name: Show all container logs
-        run: docker compose logs
+          set -euo pipefail
+          deadline=$((SECONDS + 120))
+          while (( SECONDS < deadline )); do
+            server_logs="$(docker compose logs --no-color l1jserver 2>&1)"
+            if grep -Fq "NetworkServer.run INFO: Starting networking" <<< "$server_logs"; then
+              echo "l1jserver started networking."
+              exit 0
+            fi
 
-      - name: Check container logs for successful server start
-        run: |
-          set -o pipefail
-          docker compose logs l1jserver | grep -q "NetworkServer.run INFO: Starting networking"
+            container_id="$(docker compose ps -q l1jserver)"
+            if [[ -n "$container_id" ]] && [[ "$(docker inspect --format '{{.State.Running}}' "$container_id")" != "true" ]]; then
+              echo "l1jserver exited before starting networking."
+              docker compose logs --no-color
+              exit 1
+            fi
+
+            sleep 5
+          done
+
+          echo "Timed out waiting for l1jserver to start networking."
+          docker compose logs --no-color
+          exit 1
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

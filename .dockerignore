@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+db
+logs
+certbot
+keys
+docker-compose*.yaml
+docker-cert-renewal.*
