@@ -229,7 +229,6 @@ public class DropTable {
 		L1ItemInstance item;
 		L1Inventory targetInventory = null;
 		L1PcInstance player;
-		L1PcInstance[] partyMember;
 		int randomInt;
 		int chanceHate;
 		int itemId;
